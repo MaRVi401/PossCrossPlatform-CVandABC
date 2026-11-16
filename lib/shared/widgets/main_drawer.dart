@@ -10,6 +10,7 @@ import '../../features/katalog/presentation/screens/stock_adjustment_screen.dart
 import '../../features/pos/presentation/screens/pos_screen.dart';
 import '../../features/reports/presentation/screens/sales_report_screen.dart';
 import '../../features/chatbot/presentation/screens/chatbot_screen.dart';
+import '../../features/vrp_web/presentation/screens/vrp_webview_screen.dart';
 
 class MainDrawer extends StatelessWidget {
   final String currentRoute;
@@ -266,8 +267,7 @@ class MainDrawer extends StatelessWidget {
                   activeIcon: Icons.smart_toy_rounded,
                   title: 'AI Assistant',
                   isSelected: currentRoute == 'chatbot',
-                  activeColor:
-                      const Color(0xFFF59E0B),
+                  activeColor: const Color(0xFFF59E0B),
                   onTap: () {
                     Navigator.pop(context);
                     if (currentRoute != 'chatbot') {
@@ -275,6 +275,26 @@ class MainDrawer extends StatelessWidget {
                         context,
                         MaterialPageRoute(
                           builder: (_) => const ChatbotScreen(),
+                        ),
+                      );
+                    }
+                  },
+                ),
+                _buildDrawerItem(
+                  context,
+                  icon: Icons.language_outlined,
+                  activeIcon: Icons.language_rounded,
+                  title: 'VRP Hybrid App',
+                  isSelected: currentRoute == 'vrp_web',
+                  activeColor: const Color(
+                      0xFF3B82F6), 
+                  onTap: () {
+                    Navigator.pop(context);
+                    if (currentRoute != 'vrp_web') {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const VrpWebviewScreen(),
                         ),
                       );
                     }
