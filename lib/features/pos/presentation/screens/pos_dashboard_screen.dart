@@ -250,7 +250,7 @@ class PosDashboardScreen extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '5 Fitur',
+                  '6 Fitur',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
