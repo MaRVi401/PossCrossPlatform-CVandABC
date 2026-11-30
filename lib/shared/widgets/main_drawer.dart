@@ -369,7 +369,7 @@ class MainDrawer extends StatelessWidget {
                       Icon(Icons.logout_rounded, color: Colors.red.shade700),
                       const SizedBox(width: 12),
                       Text(
-                        'Keluar Sesi (Logout)',
+                        'Akhiri Sesi (Logout)',
                         style: TextStyle(
                           color: Colors.red.shade700,
                           fontWeight: FontWeight.bold,
