@@ -11,6 +11,7 @@ import '../../features/pos/presentation/screens/pos_screen.dart';
 import '../../features/reports/presentation/screens/sales_report_screen.dart';
 import '../../features/chatbot/presentation/screens/chatbot_screen.dart';
 import '../../features/vrp_web/presentation/screens/vrp_webview_screen.dart';
+import 'server_config_dialog.dart';
 
 class MainDrawer extends StatelessWidget {
   final String currentRoute;
@@ -286,8 +287,7 @@ class MainDrawer extends StatelessWidget {
                   activeIcon: Icons.language_rounded,
                   title: 'VRP Hybrid App',
                   isSelected: currentRoute == 'vrp_web',
-                  activeColor: const Color(
-                      0xFF3B82F6), 
+                  activeColor: const Color(0xFF3B82F6),
                   onTap: () {
                     Navigator.pop(context);
                     if (currentRoute != 'vrp_web') {
@@ -342,6 +342,20 @@ class MainDrawer extends StatelessWidget {
                     }
                   },
                 ),
+                const SizedBox(height: 12),
+                _buildSectionHeader('PENGATURAN'),
+                _buildDrawerItem(
+                  context,
+                  icon: Icons.dns_outlined,
+                  activeIcon: Icons.dns_rounded,
+                  title: 'Konfigurasi Server',
+                  isSelected: false,
+                  activeColor: const Color(0xFF475569),
+                  onTap: () {
+                    Navigator.pop(context);
+                    showServerConfigDialog(context);
+                  },
+                ),
               ],
             ),
           ),
@@ -387,7 +401,6 @@ class MainDrawer extends StatelessWidget {
     );
   }
 
-  /// Label Judul Sub-Seksi Menu
   Widget _buildSectionHeader(String title) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
@@ -403,7 +416,6 @@ class MainDrawer extends StatelessWidget {
     );
   }
 
-  /// Item Menu Navigasi Modern
   Widget _buildDrawerItem(
     BuildContext context, {
     required IconData icon,
@@ -470,7 +482,6 @@ class MainDrawer extends StatelessWidget {
     );
   }
 
-  /// Dialog Konfirmasi Logout
   void _confirmLogout(BuildContext context, AuthStore authStore) {
     showDialog(
       context: context,

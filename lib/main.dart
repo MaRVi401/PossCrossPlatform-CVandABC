@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'app/di/injection.dart' as di;
+import 'core/network/api_client.dart';
 import 'features/auth/presentation/screens/login_screen.dart';
 import 'features/auth/presentation/stores/auth_store.dart';
 import 'features/pos/presentation/screens/pos_dashboard_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
-  // Inisialisasi Dependency Injection (GetIt, SharedPreferences, Dio, Stores)
+
+  await ApiClient.loadSavedServerConfig();
+
   await di.initInjections();
 
   runApp(const MyApp());
@@ -27,7 +29,6 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
         useMaterial3: true,
       ),
-      // Cek apakah user sudah memiliki token aktif di SharedPreferences
       home: FutureBuilder(
         future: authStore.checkAuthStatus(),
         builder: (context, snapshot) {
@@ -37,12 +38,10 @@ class MyApp extends StatelessWidget {
             );
           }
 
-          // Jika sudah login, langsung masuk ke Dashboard POS
           if (authStore.isAuthenticated) {
             return const PosDashboardScreen();
           }
 
-          // Jika belum, tampilkan halaman Login
           return const LoginScreen();
         },
       ),
