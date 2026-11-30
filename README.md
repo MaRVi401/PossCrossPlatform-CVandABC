@@ -161,7 +161,7 @@ Agar aplikasi pada HP fisik (`PosApps.apk`) dapat terhubung ke laptop dalam satu
 php artisan serve --host=0.0.0.0 --port=8000
 
 # 2. Layanan Computer Vision Flask YOLOv8
-flask --app app run --host=0.0.0.0 --port=5000
+py -m flask --app app run --host=0.0.0.0 --port=5000
 
 ```
 
