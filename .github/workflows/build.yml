@@ -62,11 +62,14 @@ jobs:
     - name: Build Android Release APK
       run: flutter build apk --release
 
+    - name: Rename Android APK
+      run: mv build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/PosApps.apk
+
     - name: Upload Android APK Artifact
       uses: actions/upload-artifact@v4
       with:
         name: app-release-apk
-        path: build/app/outputs/flutter-apk/app-release.apk
+        path: build/app/outputs/flutter-apk/PosApps.apk
 
   build-windows:
     name: Build Windows Executable (Release)
@@ -121,5 +124,5 @@ jobs:
       with:
         generate_release_notes: true
         files: |
-          release-files/app-release.apk
+          release-files/PosApps.apk
           release-files/windows-release.zip

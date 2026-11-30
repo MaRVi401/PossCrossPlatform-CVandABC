@@ -34,6 +34,19 @@ dev_dependencies:
   build_runner: ^2.4.8
   mobx_codegen: ^2.6.0
   flutter_lints: ^3.0.0
+  flutter_launcher_icons: ^0.14.3
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: false
+  image_path: "assets/icon/logo.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#1A237E"
+  adaptive_icon_foreground: "assets/icon/logo.png"
+  windows:
+    generate: true
+    image_path: "assets/icon/logo.png"
+    icon_size: 48
 
 flutter:
   uses-material-design: true
