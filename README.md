@@ -6,13 +6,14 @@
 
 ## Daftar Isi
 
-- [Fitur Utama](#-fitur-utama)
-- [Arsitektur & Struktur Proyek](#-arsitektur--struktur-proyek)
-- [Tech Stack](#-tech-stack)
-- [Prasyarat](#-prasyarat)
-- [Instalasi & Menjalankan Proyek](#-instalasi--menjalankan-proyek)
-- [Konfigurasi Backend & Layanan Terintegrasi](#-konfigurasi-backend--layanan-terintegrasi)
-- [Kontributor](#-kontributor)
+- [Fitur Utama](#fitur-utama)
+- [Arsitektur & Struktur Proyek](#arsitektur--struktur-proyek)
+- [Tech Stack](#tech-stack)
+- [Prasyarat](#prasyarat)
+- [Instalasi & Menjalankan Proyek](#instalasi--menjalankan-proyek)
+- [Konfigurasi Backend & Layanan Terintegrasi](#konfigurasi-backend--layanan-terintegrasi)
+- [Panduan Rilis Versi Baru (GitHub Actions CI/CD)](#panduan-rilis-versi-baru-github-actions-cicd)
+- [Kontributor](#kontributor)
 
 ---
 
@@ -25,7 +26,7 @@
    - Pengelolaan data produk (`product_screen.dart`) dan kategori (`category_screen.dart`).
    - Penyesuaian dan pelacakan riwayat stok barang (`stock_adjustment_screen.dart`).
 3. **Optimasi Paket Promo dengan Artificial Bee Colony (ABC)**
-   - Rekomendasi *bundling* produk otomatis menggunakan algoritma metaheuristik **Artificial Bee Colony** untuk memaksimalkan nilai penjualan dan perputaran stok (`abc_bundle_screen.dart`).
+   - Rekomendasi *bundling* produk otomatis menggunakan algoritma metaheuristik **Artificial Bee Colony** untuk memaksimalkan nilai penjualan dan perputaran stok (`abc_bundle_screen.dart`), termasuk fitur **Custom Bundle** yang tersinkronisasi langsung dengan tombol promo pada layar kasir.
 4. **AI Chatbot Assistant**
    - Asisten virtual terintegrasi untuk membantu kasir maupun pemilik toko mengecek laporan penjualan, ketersediaan stok, dan ringkasan operasional melalui bahasa alami (`chatbot_screen.dart`).
 5. **Computer Vision CCTV Analytics (YOLOv8)**
@@ -109,7 +110,6 @@ Pastikan perangkat pengembangan Anda telah terpasang:
 1. **Clone repositori ini**
 ```bash
 git clone https://github.com/MaRVi401/PossCrossPlatform-CVandABC.git
-cd PossCrossPlatform-CVandABC
 
 ```
 
@@ -170,6 +170,87 @@ py -m flask --app app run --host=0.0.0.0 --port=5000
 1. Ketuk tombol indikator server di **pojok kanan atas halaman Login**, atau buka menu **Konfigurasi Server** di **Main Drawer** setelah masuk.
 2. Masukkan **IP lokal laptop** (misalnya `10.245.107.24`) atau **URL domain tunnel HTTPS** (misalnya hasil dari `cloudflared tunnel --url http://localhost:8000` dan `http://localhost:5000`).
 3. Tekan **Simpan** untuk menerapkan perubahan secara langsung, atau pilih **Default Localhost** untuk mengembalikan ke pengaturan awal.
+
+---
+
+## Panduan Rilis Versi Baru (GitHub Actions CI/CD)
+
+Repositori ini menggunakan GitHub Actions untuk membangun paket rilis otomatis (`PosApps.apk` & `windows-release.zip`) setiap kali tag berawalan `v` (contoh: `v1.0.5`) di-*push* ke GitHub.
+
+### 1. Memahami Arti & Aturan Perubahan Versi (`MAJOR.MINOR.PATCH+BUILD`)
+
+Format versi pada Flutter menggabungkan standar **Semantic Versioning (`MAJOR.MINOR.PATCH`)** yang dibaca oleh pengguna/rilis GitHub dengan **Build Number (`+BUILD`)** yang dibaca oleh sistem operasi (Android `versionCode` / Windows installer).
+
+```text
+version: 1 . 0 . 4 + 6
+         │   │   │   └── BUILD NUMBER : Nomor urut kompilasi (wajib naik +1 di setiap rilis)
+         │   │   └────── PATCH        : Perbaikan bug & penyempurnaan kecil
+         │   └────────── MINOR        : Penambahan fitur / modul baru (backward-compatible)
+         └────────────── MAJOR        : Rombak arsitektur / perubahan besar (breaking changes)
+
+```
+
+#### A. Kapan Harus Mengubah Masing-Masing Angka? (Studi Kasus Ekosistem POS)
+
+* **1. `MAJOR` (Angka ke-1 — `1.x.x` → `2.0.0`) — Perubahan Besar & Tidak Kompatibel (*Breaking Changes*)**
+* **Makna:** Terjadi perombakan fundamental pada arsitektur aplikasi, alur kerja utama, atau kontrak API yang membuat aplikasi versi baru **tidak lagi kompatibel** dengan struktur backend/database lama.
+* **Contoh nyata di proyek ini:** Migrasi state management dari MobX ke BLoC/Riverpod, perombakan total skema endpoint API Laravel (`/api/v1` ke `/api/v2`), atau perubahan sistem kasir menjadi *offline-first* dengan database lokal baru.
+* **Aturan reset:** Setiap kali `MAJOR` naik `+1`, angka `MINOR` dan `PATCH` **wajib di-reset ke `0**` (`1.4.2` → `2.0.0`).
+
+
+* **2. `MINOR` (Angka ke-2 — `x.0.x` → `x.1.0`) — Penambahan Fitur atau Modul Baru**
+* **Makna:** Menambahkan kapabilitas, halaman, atau integrasi layanan baru yang memperkaya fungsi aplikasi, namun **tetap berjalan normal** dengan sistem dan API yang sudah ada (*backward-compatible*).
+* **Contoh nyata di proyek ini:** Menambahkan fitur *Custom Bundle* pada halaman Optimasi ABC, menambah layar baru seperti *AI Chatbot Assistant*, *CCTV Analytics YOLOv8*, *VRP WebView*, atau dukungan ekspor laporan PDF/Excel.
+* **Aturan reset:** Setiap kali `MINOR` naik `+1`, angka `PATCH` **wajib di-reset ke `0**`, sedangkan `MAJOR` tetap (`1.0.4` → `1.1.0`).
+
+
+* **3. `PATCH` (Angka ke-3 — `x.x.4` → `x.x.5`) — Perbaikan Bug (*Bugfix*) & Penyempurnaan Kecil**
+* **Makna:** Tidak ada fitur atau halaman baru yang ditambahkan; pembaruan berfokus pada perbaikan *error*, stabilitas performa, penyesuaian tata letak UI, atau sinkronisasi logika internal.
+* **Contoh nyata di proyek ini:** Memperbaiki sinkronisasi agar tombol **Promo ABC** di layar Kasir membaca paket *Custom Bundle* aktif, memperbaiki error sintaks/analisis Dart, atau merapikan format mata uang Rupiah.
+* **Aturan reset:** Hanya `PATCH` yang naik `+1`, sedangkan `MAJOR` dan `MINOR` tetap (`1.0.4` → `1.0.5`).
+
+
+* **4. `+BUILD` (Angka setelah `+` — `+6` → `+7`) — Nomor Urut Kompilasi Internal**
+* **Makna:** Dipetakan otomatis oleh Flutter menjadi `versionCode` pada Android (`build.gradle`) dan nomor versi internal *build*. Sistem operasi menggunakan angka ini untuk menentukan apakah file APK baru lebih mutakhir daripada aplikasi yang sudah terpasang di perangkat.
+* **Aturan wajib:** **Selalu naik (`+1`) pada setiap rilis tanpa pengecualian** dan **tidak pernah di-reset ke `0**`, meskipun `MAJOR`, `MINOR`, atau `PATCH` di-reset (contoh: `1.0.4+6` → `1.1.0+7` atau `2.0.0+7`). Jika lupa dinaikkan, perangkat Android umumnya menolak instalasi pembaruan APK.
+
+
+
+#### B. Matriks Keputusan Cepat (`pubspec.yaml` & Git Tag)
+
+Gunakan tabel berikut sebagai acuan cepat sebelum melakukan *commit* rilis dari posisi saat ini (`1.0.4+6`):
+
+| Skala Perubahan | Pola Perubahan | Isi `pubspec.yaml` | Tag GitHub | Skenario Penggunaan |
+| --- | --- | --- | --- | --- |
+| **Patch / Bugfix** | `PATCH +1`, `BUILD +1` | `version: 1.0.5+7` | `v1.0.5` | Perbaikan *bug*, penyempurnaan logika/UI kecil, atau *hotfix* tanpa menambah fitur baru |
+| **Minor Release** | `MINOR +1`, `PATCH → 0`, `BUILD +1` | `version: 1.1.0+7` | `v1.1.0` | Penambahan fitur/halaman baru atau integrasi modul baru yang kompatibel dengan sistem lama |
+| **Major Release** | `MAJOR +1`, `MINOR.PATCH → 0.0`, `BUILD +1` | `version: 2.0.0+7` | `v2.0.0` | Rombak arsitektur aplikasi, desain ulang menyeluruh, atau perubahan besar yang memutus kompatibilitas lama |
+
+> **Catatan Konsistensi:** Pastikan tiga digit pertama pada `pubspec.yaml` (`X.Y.Z`) **selalu sama persis** dengan tag Git yang di-*push* (`vX.Y.Z`), sedangkan angka `+B` tidak perlu disertakan pada nama tag Git.
+
+Ubah baris `version` di file `pubspec.yaml` sesuai skala perubahan Anda, lalu simpan:
+
+```yaml
+version: 1.0.5+7
+
+```
+
+### 2. Commit Perubahan, Buat Tag Versi, dan Push ke GitHub
+
+Jalankan perintah berikut pada terminal PowerShell di direktori proyek (`PS D:\mobileapps\pos_app>`), pastikan nama tag (`v1.0.5`) sama dengan nomor versi di `pubspec.yaml`:
+
+```powershell
+git add .
+git commit -m "chore: release v1.0.5"
+git push origin main
+git tag v1.0.5
+git push origin v1.0.5
+
+```
+
+### 3. Pantau Proses Build Otomatis
+
+Setelah `git push origin v1.0.5` dieksekusi, buka tab **Actions** pada repositori GitHub untuk memantau proses kompilasi hingga paket rilis baru terbit di halaman **Releases**.
 
 ---
 
