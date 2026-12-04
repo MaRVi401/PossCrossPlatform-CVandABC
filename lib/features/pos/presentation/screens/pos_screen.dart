@@ -1,19 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import '../../../../app/di/injection.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../shared/widgets/main_drawer.dart';
+import '../../../../shared/utils/currency_formatter.dart';
 import '../../../katalog/presentation/stores/product_store.dart';
 import '../../../katalog/presentation/stores/abc_store.dart';
-import 'package:flutter/services.dart';
-import '../../../../shared/utils/currency_formatter.dart';
 import '../stores/pos_store.dart';
 
 const Color _primaryColor = Color(0xFF1E1B4B);
 const Color _backgroundColor = Color(0xFFF8FAFC);
 
 class PosScreen extends StatefulWidget {
-  const PosScreen({super.key});
+  final bool skipInitialCartReset;
+
+  const PosScreen({
+    super.key,
+    this.skipInitialCartReset = false,
+  });
 
   @override
   State<PosScreen> createState() => _PosScreenState();
@@ -35,7 +40,11 @@ class _PosScreenState extends State<PosScreen> {
       if (!mounted) return;
 
       _productStore.setSearchQuery('');
-      _refreshData();
+      if (!widget.skipInitialCartReset) {
+        _refreshData();
+      } else if (_productStore.products.isEmpty) {
+        _productStore.fetchProducts();
+      }
     });
   }
 
@@ -46,10 +55,13 @@ class _PosScreenState extends State<PosScreen> {
   }
 
   Future<void> _refreshData() async {
-    await Future.wait([
+    final tasks = <Future<dynamic>>[
       _productStore.fetchProducts(),
-      _abcStore.generateBundles(),
-    ]);
+    ];
+    if (_abcStore.activeBundle == null) {
+      tasks.add(_abcStore.generateBundles());
+    }
+    await Future.wait(tasks);
   }
 
   String? _resolveImageUrl(String? rawUrl) {
@@ -112,7 +124,9 @@ class _PosScreenState extends State<PosScreen> {
   }
 
   void _applyABCPromo() {
-    if (_abcStore.bundle == null) {
+    final selectedBundle = _abcStore.activeBundle;
+
+    if (selectedBundle == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -124,19 +138,21 @@ class _PosScreenState extends State<PosScreen> {
     }
 
     final success = _posStore.applyABCBundle(
-      _abcStore.bundle!,
+      selectedBundle,
       _productStore.products,
     );
 
     if (!mounted) return;
 
     if (success) {
+      final labelJenis =
+          _abcStore.isCustomBundle ? 'Custom Bundle' : 'Promo ABC';
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Promo ABC berhasil ditambahkan ke keranjang!',
+            '$labelJenis berhasil ditambahkan ke keranjang!',
           ),
-          backgroundColor: Colors.amber,
+          backgroundColor: Colors.amber.shade800,
         ),
       );
     } else if (_posStore.errorMessage != null) {
@@ -184,27 +200,36 @@ class _PosScreenState extends State<PosScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.amber.shade800,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 14,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                icon: const Icon(
-                  Icons.auto_awesome,
-                  size: 16,
-                ),
-                label: Text(
-                  compact ? 'ABC' : 'Promo ABC',
-                  style: const TextStyle(fontSize: 12),
-                ),
-                onPressed: _applyABCPromo,
+              Observer(
+                builder: (_) {
+                  final isCustom = _abcStore.isCustomBundle;
+                  return ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: isCustom
+                          ? Colors.indigo.shade800
+                          : Colors.amber.shade800,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 14,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: Icon(
+                      isCustom ? Icons.tune_rounded : Icons.auto_awesome,
+                      size: 16,
+                    ),
+                    label: Text(
+                      isCustom
+                          ? (compact ? 'Custom' : 'Custom ABC')
+                          : (compact ? 'ABC' : 'Promo ABC'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    onPressed: _applyABCPromo,
+                  );
+                },
               ),
             ],
           );
@@ -288,7 +313,6 @@ class _PosScreenState extends State<PosScreen> {
             itemCount: _productStore.filteredProducts.length,
             itemBuilder: (context, index) {
               final product = _productStore.filteredProducts[index];
-
               final fullImageUrl = _resolveImageUrl(product.imageUrl);
 
               return InkWell(
@@ -619,7 +643,7 @@ class _PosScreenState extends State<PosScreen> {
 
 class _PaymentSheet extends StatefulWidget {
   final PosStore posStore;
-  final ValueChanged<Map<String, dynamic>> onSuccess;
+  final void Function(Map<String, dynamic>) onSuccess;
 
   const _PaymentSheet({
     required this.posStore,
