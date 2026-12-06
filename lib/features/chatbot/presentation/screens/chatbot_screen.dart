@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import '../../../../app/di/injection.dart';
 import '../../../../shared/widgets/main_drawer.dart';
@@ -15,6 +16,13 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   final ChatbotStore _store = sl<ChatbotStore>();
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _inputController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -36,6 +44,44 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     _store.sendMessage(text).then((_) => _scrollToBottom());
   }
 
+  /// Gaya Markdown untuk balasan AI, disamakan dengan tampilan di website:
+  /// header tabel tebal, border tipis abu-abu, teks tabel lebih kecil, list rapi.
+  MarkdownStyleSheet _markdownStyle(BuildContext context) {
+    const slate800 = Color(0xFF1E293B);
+    const slate700 = Color(0xFF334155);
+    const slate900 = Color(0xFF0F172A);
+    const slate200 = Color(0xFFE2E8F0);
+    const slate50 = Color(0xFFF8FAFC);
+
+    return MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
+      p: const TextStyle(color: Colors.black87, fontSize: 14, height: 1.5),
+      strong: const TextStyle(
+        color: slate900,
+        fontWeight: FontWeight.w600,
+      ),
+      listBullet: const TextStyle(color: Colors.black87, fontSize: 14),
+      listIndent: 18,
+      blockSpacing: 8,
+      code: const TextStyle(
+        backgroundColor: Color(0xFFF1F5F9),
+        color: slate800,
+        fontSize: 12.5,
+      ),
+      // Tabel
+      tableHead: const TextStyle(
+        color: slate800,
+        fontWeight: FontWeight.w600,
+        fontSize: 12.5,
+      ),
+      tableBody: const TextStyle(color: slate700, fontSize: 12.5),
+      tableHeadAlign: TextAlign.left,
+      tableBorder: TableBorder.all(color: slate200, width: 1),
+      tableCellsPadding:
+          const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      tableCellsDecoration: const BoxDecoration(color: slate50),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     const primaryIndigo = Color(0xFF1E1B4B);
@@ -47,9 +93,14 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
           children: [
             Icon(Icons.smart_toy_rounded, color: Colors.amber),
             SizedBox(width: 8),
-            Text(
-              'AI Operational Assistant',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            // Flexible + ellipsis supaya judul tidak overflow di layar sempit
+            Flexible(
+              child: Text(
+                'AI Operational Assistant',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
             ),
           ],
         ),
@@ -94,12 +145,14 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.chat_bubble_outline, size: 48, color: Colors.grey.shade400),
+                        Icon(Icons.chat_bubble_outline,
+                            size: 48, color: Colors.grey.shade400),
                         const SizedBox(height: 12),
                         Text(
                           'Belum ada percakapan.\nCoba ketik "Berapa stok Kopi?" atau "Total penjualan hari ini"',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                          style: TextStyle(
+                              color: Colors.grey.shade600, fontSize: 13),
                         ),
                       ],
                     ),
@@ -115,15 +168,22 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                     final isUser = msg.role == 'user';
 
                     return Align(
-                      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+                      alignment:
+                          isUser ? Alignment.centerRight : Alignment.centerLeft,
                       child: Container(
                         margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
                         constraints: BoxConstraints(
-                          maxWidth: MediaQuery.of(context).size.width * 0.78,
+                          // Balasan AI diberi ruang lebih lebar agar tabel muat
+                          maxWidth: MediaQuery.of(context).size.width *
+                              (isUser ? 0.8 : 0.92),
                         ),
                         decoration: BoxDecoration(
                           color: isUser ? primaryIndigo : Colors.white,
+                          border: isUser
+                              ? null
+                              : Border.all(color: const Color(0xFFF1F5F9)),
                           borderRadius: BorderRadius.only(
                             topLeft: const Radius.circular(14),
                             topRight: const Radius.circular(14),
@@ -138,13 +198,20 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                             ),
                           ],
                         ),
-                        child: Text(
-                          msg.content,
-                          style: TextStyle(
-                            color: isUser ? Colors.white : Colors.black87,
-                            fontSize: 14,
-                          ),
-                        ),
+                        child: isUser
+                            // Pesan pengguna: teks biasa
+                            ? Text(
+                                msg.content,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                ),
+                              )
+                            // Balasan AI: render Markdown (tabel, tebal, list)
+                            : MarkdownBody(
+                                data: msg.content,
+                                styleSheet: _markdownStyle(context),
+                              ),
                       ),
                     );
                   },
@@ -168,7 +235,8 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       ),
                       SizedBox(width: 10),
-                      Text('AI sedang mengetik...', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                      Text('AI sedang mengetik...',
+                          style: TextStyle(color: Colors.grey, fontSize: 12)),
                     ],
                   ),
                 );
@@ -188,35 +256,44 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
 
           // Input Form Box
           Container(
-            padding: const EdgeInsets.all(12),
             decoration: const BoxDecoration(
               color: Colors.white,
               border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _inputController,
-                    decoration: InputDecoration(
-                      hintText: 'Tanyakan sesuatu ke AI...',
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
-                        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+            // SafeArea di dalam Container: latar putih tetap menutup area
+            // di bawah tombol navigasi sistem Android.
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _inputController,
+                        decoration: InputDecoration(
+                          hintText: 'Tanyakan sesuatu ke AI...',
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 10),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(24),
+                            borderSide:
+                                const BorderSide(color: Color(0xFFCBD5E1)),
+                          ),
+                          filled: true,
+                          fillColor: const Color(0xFFF1F5F9),
+                        ),
+                        onSubmitted: (_) => _handleSend(),
                       ),
-                      filled: true,
-                      fillColor: const Color(0xFFF1F5F9),
                     ),
-                    onSubmitted: (_) => _handleSend(),
-                  ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.send_rounded, color: primaryIndigo),
+                      onPressed: _handleSend,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                IconButton(
-                  icon: const Icon(Icons.send_rounded, color: primaryIndigo),
-                  onPressed: _handleSend,
-                ),
-              ],
+              ),
             ),
           ),
         ],
